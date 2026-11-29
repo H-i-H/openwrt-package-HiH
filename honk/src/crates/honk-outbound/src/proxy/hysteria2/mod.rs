@@ -370,7 +370,7 @@ impl AsyncWrite for Hy2TcpStream {
         if let Some(request) = self.request.take() {
             let request_len = request.len();
             let mut chunks = [request, Bytes::copy_from_slice(input)];
-            match self.inner.poll_write_chunks(cx, &mut chunks) {
+            match self.inner.poll_write_chunks(cx, &mut chunks, request_len) {
                 Poll::Pending => {
                     self.request = Some(chunks[0].clone());
                     Poll::Pending
@@ -406,8 +406,9 @@ impl AsyncWrite for Hy2TcpStream {
 
     fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
         if let Some(request) = self.request.take() {
+            let unobserved = request.len();
             let mut chunks = [request];
-            match self.inner.poll_write_chunks(cx, &mut chunks) {
+            match self.inner.poll_write_chunks(cx, &mut chunks, unobserved) {
                 Poll::Pending => {
                     self.request = Some(chunks[0].clone());
                     return Poll::Pending;
@@ -628,7 +629,7 @@ impl Hysteria2Handler {
                 // application drains it faster than four RTTs per window.
                 stream_receive_window: hy2.init_stream_recv_window.or(Some(8 << 20)),
                 conn_receive_window: hy2.init_conn_recv_window.or(Some(8 << 20)),
-                disable_mtu_discovery: hy2.disable_mtu_discovery == Some(true),
+                disable_mtu_discovery: hy2.quic.disable_mtu_discovery,
                 max_udp_payload_size: hy2.quic.mtu,
             },
         )
