@@ -43,6 +43,8 @@ make package/golang1.27/compile V=s -j"$(nproc)"   # Go 工具链
 # ---- honk 特例：需要 rustup 工具链（SDK 的 lang/rust 版本不足，见 NOTES 9.1）----
 if printf '%s\n' "${PKGS[@]}" | grep -qE '^(honk|luci-app-honk)$'; then
   export PATH="$HOME/.cargo/bin:$PATH"
+  export RUSTC="$HOME/.cargo/bin/rustc"
+  export CARGO="$HOME/.cargo/bin/cargo"
   if ! command -v rustup >/dev/null 2>&1; then
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
     export PATH="$HOME/.cargo/bin:$PATH"
