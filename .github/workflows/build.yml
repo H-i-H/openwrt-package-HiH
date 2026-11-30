@@ -62,6 +62,18 @@ jobs:
           restore-keys: |
             dl-${{ matrix.id }}-
 
+      - name: 安装 Rust 工具链（honk/eBPF 依赖）
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+          source "$HOME/.cargo/env"
+          STABLE=$(grep -oP '^channel\s*=\s*"\K[^"]+' honk/src/rust-toolchain.toml 2>/dev/null || echo stable)
+          NIGHTLY=$(grep -oP '^channel\s*=\s*"\K[^"]+' honk/src/crates/honk-ebpf/rust-toolchain.toml 2>/dev/null || echo nightly)
+          rustup toolchain install "$STABLE" --profile minimal
+          rustup toolchain install "$NIGHTLY" --profile minimal --component rust-src --component llvm-tools
+          curl -fsSL --retry 3 -o /tmp/bpf.tar.zst "https://github.com/aya-rs/bpf-linker/releases/download/v0.13.0/bpf-linker-x86_64-unknown-linux-musl.tar.zst"
+          zstd -dc /tmp/bpf.tar.zst | tar -xf - -C "$HOME/.cargo/bin"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
       - name: 编译收录包
         run: bash scripts/build.sh "${{ matrix.id }}"
 
