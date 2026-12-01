@@ -63,6 +63,11 @@ if printf '%s\n' "${PKGS[@]}" | grep -qE '^(honk|luci-app-honk)$'; then
     zstd -dc /tmp/bpf-linker.tar.zst | tar -xf - -C "$HOME/.cargo/bin"
     bpf-linker --version
   fi
+  # 替换 SDK 自带的假 rustc/cargo 为 rustup shim（让 rust-toolchain.toml 管理版本）
+  for fake in $(find "$SDKDIR/staging_dir" \( -name rustc -o -name cargo \) -type f 2>/dev/null | grep -v bash_completion); do
+    mv "$fake" "$fake.orig" && ln -sf "$HOME/.cargo/bin/$(basename "$fake")" "$fake"
+    echo "[honk] 替换 SDK 假工具链: $fake"
+  done
 fi
 
 # ---- vmlinux-btf 特例：honk/dae 的依赖链会拽出它，必须带参数编译 ----
