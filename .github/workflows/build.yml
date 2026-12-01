@@ -74,8 +74,30 @@ jobs:
           zstd -dc /tmp/bpf.tar.zst | tar -xf - -C "$HOME/.cargo/bin"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
+      - name: 计算包指纹
+        id: fp
+        run: |
+          FP=$(cat build/packages.list scripts/build.sh .github/workflows/build.yml | sha256sum | cut -c1-12)
+          echo "fp=$FP" >> "$GITHUB_OUTPUT"
+          echo "指纹: $FP"
+
+      - name: 恢复产物缓存（同指纹跳编）
+        id: prodcache
+        uses: actions/cache/restore@v4
+        with:
+          path: dist
+          key: pkg-${{ matrix.id }}-${{ steps.fp.outputs.fp }}
+
       - name: 编译收录包
+        if: steps.prodcache.outputs.cache-hit != 'true'
         run: bash scripts/build.sh "${{ matrix.id }}"
+
+      - name: 保存产物缓存（供下次复用）
+        if: steps.prodcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: dist
+          key: pkg-${{ matrix.id }}-${{ steps.fp.outputs.fp }}
 
       - name: 保存下载缓存（失败也存）
         if: always()
@@ -92,7 +114,22 @@ jobs:
           path: dist/
           retention-days: 7
 
+      - name: 检查内容是否变化（没变跳过发布）
+        id: diff
+        run: |
+          NEW=$(find dist -name '*.apk' 2>/dev/null | sort | sha256sum | cut -c1-12)
+          OLD=$(cat /tmp/last-published-fp 2>/dev/null || echo none)
+          echo "new=$NEW old=$OLD"
+          if [ "$NEW" = "$OLD" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "内容无变化，跳过发布"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "$NEW" > /tmp/last-published-fp
+          fi
+
       - name: 签名并组装软件源（本架构）
+        if: steps.diff.outputs.skip != 'true'
         env:
           OPENWRT_APK_PRIVATE_KEY: ${{ secrets.OPENWRT_APK_PRIVATE_KEY }}
         run: |
