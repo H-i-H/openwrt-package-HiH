@@ -68,6 +68,10 @@ if printf '%s\n' "${PKGS[@]}" | grep -qE '^(honk|luci-app-honk)$'; then
     mv "$fake" "$fake.orig" && ln -sf "$HOME/.cargo/bin/$(basename "$fake")" "$fake"
     echo "[honk] 替换 SDK 假工具链: $fake"
   done
+  # 预装所有组件（防 shim 边编边装打架）
+  for tc in "$HONK_STABLE" "$HONK_NIGHTLY"; do
+    rustup component add rustfmt clippy rust-src llvm-tools --toolchain "$tc" 2>/dev/null || true
+  done
 fi
 
 # ---- vmlinux-btf 特例：honk/dae 的依赖链会拽出它，必须带参数编译 ----
