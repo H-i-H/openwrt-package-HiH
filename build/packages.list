@@ -15,3 +15,9 @@ luci-app-oaf
 honk
 luci-app-honk
 hih-repo
+avahi-daemon
+ddns-go
+vlmcsd
+cups
+rustdesk-server
+tcp-bbr
