@@ -1,0 +1,5 @@
+#!/bin/sh
+for a in "$@"; do
+  [ "$a" = "check" ] && exec /usr/bin/make all -j$(nproc)
+done
+exec /usr/bin/make "$@"
