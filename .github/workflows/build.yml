@@ -72,8 +72,11 @@ jobs:
           rustup toolchain install "$NIGHTLY" --profile minimal --component rust-src --component llvm-tools
           curl -fsSL --retry 3 -o /tmp/bpf.tar.zst "https://github.com/aya-rs/bpf-linker/releases/download/v0.13.0/bpf-linker-x86_64-unknown-linux-musl.tar.zst"
           zstd -dc /tmp/bpf.tar.zst | tar -xf - -C "$HOME/.cargo/bin"
-          rustup component add rustfmt clippy rust-src llvm-tools --toolchain "$STABLE" 2>/dev/null || true
-          rustup component add rustfmt clippy rust-src llvm-tools --toolchain "$NIGHTLY" 2>/dev/null || true
+          rustup toolchain install "$NIGHTLY" --profile minimal --component rust-src --component llvm-tools
+          rustup component add rustfmt clippy rust-src llvm-tools --toolchain "$STABLE"
+          rustup component add rustfmt clippy rust-src llvm-tools --toolchain "$NIGHTLY"
+          rustup component list --toolchain "$NIGHTLY" | grep 'rust-src.*(installed)'
+          echo "[OK] 所有 Rust 组件预装完成"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: 计算包指纹
