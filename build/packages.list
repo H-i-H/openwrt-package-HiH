@@ -15,7 +15,6 @@ luci-app-oaf
 honk
 luci-app-honk
 hih-repo
-avahi
 ddns-go
 vlmcsd
 cups

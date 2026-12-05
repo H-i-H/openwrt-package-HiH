@@ -22,7 +22,7 @@ define Package/cups
   SUBMENU:=Printing
   TITLE:=CUPS printing system
   URL:=https://www.cups.org
-  DEPENDS:=+libjpeg +libpng +zlib +libopenssl +libpthread +libacl
+  DEPENDS:=+libjpeg +libpng +zlib +libopenssl +libpthread +libacl +avahi-daemon
 endef
 
 define Package/cups/description
@@ -38,7 +38,7 @@ CONFIGURE_ARGS += \
 	--disable-audit \
 	--disable-dbus \
 	--disable-gssapi \
-	--disable-avahi \
+	--enable-avahi \
 	--disable-libusb \
 	--disable-pam \
 	--disable-tls \
