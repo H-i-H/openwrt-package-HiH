@@ -21,8 +21,10 @@ define Package/rustdesk-server
   CATEGORY:=Network
   SUBMENU:=Remote Access
   TITLE:=RustDesk Server (hbbs + hbbr)
+  DEPENDS:=@x86_64
   URL:=https://github.com/rustdesk/rustdesk-server
   DEPENDS:=+libpthread
+  PKGARCH:=$(ARCH)
 endef
 
 define Package/rustdesk-server/description
