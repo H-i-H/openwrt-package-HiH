@@ -1,0 +1,14 @@
+{
+    "admin/services/rustdesk-server": {
+        "title": "RustDesk 远程桌面",
+        "order": 55,
+        "action": {
+            "type": "view",
+            "path": "rustdesk_server"
+        },
+        "depends": {
+            "acl": ["luci-app-rustdesk-server"],
+            "uci": { "rustdesk-server": true }
+        }
+    }
+}

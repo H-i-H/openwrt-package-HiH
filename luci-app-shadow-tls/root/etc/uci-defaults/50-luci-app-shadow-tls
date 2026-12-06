@@ -1,0 +1,7 @@
+#!/bin/sh
+[ -f /etc/config/shadow-tls ] || {
+    cat > /etc/config/shadow-tls << 'XEOF'
+config shadow_tls 'main'
+XEOF
+}
+exit 0

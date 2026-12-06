@@ -1,0 +1,14 @@
+{
+    "admin/services/ddns-go": {
+        "title": "DDNS-GO 动态域名",
+        "order": 55,
+        "action": {
+            "type": "view",
+            "path": "ddns_go"
+        },
+        "depends": {
+            "acl": ["luci-app-ddns-go"],
+            "uci": { "ddns-go": true }
+        }
+    }
+}

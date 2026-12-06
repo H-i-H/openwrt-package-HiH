@@ -1,0 +1,7 @@
+#!/bin/sh
+[ -f /etc/config/cups ] || {
+    cat > /etc/config/cups << 'XEOF'
+config cups 'main'
+XEOF
+}
+exit 0

@@ -1,0 +1,14 @@
+{
+    "admin/services/cups": {
+        "title": "CUPS 网络打印",
+        "order": 55,
+        "action": {
+            "type": "view",
+            "path": "cups"
+        },
+        "depends": {
+            "acl": ["luci-app-cups"],
+            "uci": { "cups": true }
+        }
+    }
+}

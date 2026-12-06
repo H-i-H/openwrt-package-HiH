@@ -1,0 +1,4 @@
+config ddns_go 'main'
+    option listen_port '9876'
+    option ipv6 '0'
+    option log_level 'info'

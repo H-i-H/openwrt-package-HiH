@@ -1,0 +1,17 @@
+{
+    "luci-app-shadow-tls": {
+        "description": "Shadow-TLS 代理 配置",
+        "read": {
+            "ubus": {
+                "service": ["list", "status"]
+            },
+            "uci": ["shadow-tls"]
+        },
+        "write": {
+            "ubus": {
+                "service": ["start", "stop", "restart", "reload", "enable", "disable"]
+            },
+            "uci": ["shadow-tls"]
+        }
+    }
+}

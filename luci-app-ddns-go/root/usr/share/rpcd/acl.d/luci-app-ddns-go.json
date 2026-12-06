@@ -1,0 +1,17 @@
+{
+    "luci-app-ddns-go": {
+        "description": "DDNS-GO 动态域名 配置",
+        "read": {
+            "ubus": {
+                "service": ["list", "status"]
+            },
+            "uci": ["ddns-go"]
+        },
+        "write": {
+            "ubus": {
+                "service": ["start", "stop", "restart", "reload", "enable", "disable"]
+            },
+            "uci": ["ddns-go"]
+        }
+    }
+}

@@ -1,0 +1,5 @@
+config rustdesk 'main'
+    option hbbs_port '21115'
+    option hbbr_port '21117'
+    option nat_type '0'
+    option key ''

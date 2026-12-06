@@ -1,0 +1,17 @@
+{
+    "luci-app-vlmcsd": {
+        "description": "VLMCSD KMS 服务 配置",
+        "read": {
+            "ubus": {
+                "service": ["list", "status"]
+            },
+            "uci": ["vlmcsd"]
+        },
+        "write": {
+            "ubus": {
+                "service": ["start", "stop", "restart", "reload", "enable", "disable"]
+            },
+            "uci": ["vlmcsd"]
+        }
+    }
+}

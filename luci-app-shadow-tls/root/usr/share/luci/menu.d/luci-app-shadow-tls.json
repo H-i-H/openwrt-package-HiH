@@ -1,0 +1,14 @@
+{
+    "admin/services/shadow-tls": {
+        "title": "Shadow-TLS 代理",
+        "order": 55,
+        "action": {
+            "type": "view",
+            "path": "shadow_tls"
+        },
+        "depends": {
+            "acl": ["luci-app-shadow-tls"],
+            "uci": { "shadow-tls": true }
+        }
+    }
+}

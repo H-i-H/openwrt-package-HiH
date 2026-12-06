@@ -1,0 +1,17 @@
+{
+    "luci-app-rustdesk-server": {
+        "description": "RustDesk 远程桌面 配置",
+        "read": {
+            "ubus": {
+                "service": ["list", "status"]
+            },
+            "uci": ["rustdesk-server"]
+        },
+        "write": {
+            "ubus": {
+                "service": ["start", "stop", "restart", "reload", "enable", "disable"]
+            },
+            "uci": ["rustdesk-server"]
+        }
+    }
+}
