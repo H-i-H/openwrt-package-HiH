@@ -1,5 +1,5 @@
 {
-    "luci-app-rustdesk-server": {
+    "luci-app-rustdesk-hih": {
         "description": "RustDesk 远程桌面 配置",
         "read": {
             "ubus": {

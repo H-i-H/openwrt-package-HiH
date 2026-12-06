@@ -7,7 +7,7 @@
             "path": "rustdesk_server"
         },
         "depends": {
-            "acl": ["luci-app-rustdesk-server"],
+            "acl": ["luci-app-rustdesk-hih"],
             "uci": { "rustdesk-server": true }
         }
     }

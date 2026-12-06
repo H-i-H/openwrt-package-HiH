@@ -363,3 +363,45 @@ make ... | tail -5 会把真正的错误行截掉，只留结论（如 "lua fail
 - python3-pyelftools（u-boot 需要）、cmake/libelf-dev（BTF 需要）容易漏装，已进依赖清单；
 - 手动下载的构建产物目录必须进 .gitignore（GitHub 单文件 100MB 限制）；
 - make defconfig 会解析所有包的 Makefile，是最快的包语法检查器（本地 10 秒轮替代 3 小时 CI 轮）。
+
+## 第十章增补（2026-11-30 多设备接入与工具链战役）
+
+### 10.13 工具链缺失是静默的
+
+包 CI 一直用 runner 自带的旧 Rust（1.96），honk 的 aya 依赖已升到 1.98+，编译才翻车。固件 CI 有动态装 Rust 步骤，包 CI 漏了——两条线的构建步骤要对称，缺一步就是定时炸弹。补装步骤从 rust-toolchain.toml 读版本自动匹配。
+
+### 10.14 PR 用的是 PR 分支的 workflow
+
+workflow 修复推到 main 对 PR 检查不起作用——pull_request 事件用 PR 分支上的文件。修复要 merge main 进 PR 分支。
+
+### 10.15 两处"空间不足"，两处器官
+
+构建机磁盘满（objcopy 报 No space left）= CI runner 的盘；镜像内根分区满（ext4_allocate_best_fit_partial）= ROOTFS_PARTSIZE 太小。同名症状、不同器官——看报错上下文定位。
+
+### 10.16 验证者必须先验证（三连案例）
+
+gh workflow list 看的是旧版本；grep "^$s=y" 对自带 =y 的行拼出 =y=y 永远落空；grep '^CONFIG_' 漏掉 # ... is not set。验证命令本身要测过，检查要覆盖全行。
+
+### 10.17 迁移必须逐块清点
+
+结构重组时旧文件每块内容要么搬走要么废弃。7dollar 修复在 prepare.sh 重写时被静默丢失。对策：迁移前列清单、迁移后逐条勾销。
+
+### 10.18 矩阵传对象数组用 include
+
+matrix.device 挂对象数组时 GitHub 把对象摊平、键失效。正确写法 matrix: include: [{device, fp}]。
+
+### 10.19 幽灵符号：拆包与改名
+
+OpenWrt 把 util-linux 拆成 50+ 小包：partx 真名 partx-utils、sfdisk 独立包、kmod-ahci 真名 kmod-ata-ahci。kconfig 对不认识的符号静默丢弃。对策：key-configs 逐行校验。
+
+### 10.20 LUCI_LANG 与 i18n 自动生成
+
+翻译包是 luci 自动生成的子包，没有独立配置符号。开关是 CONFIG_LUCI_LANG_zh_Hans=y，每台设备的 config.head 都要配。
+
+### 10.21 虚拟盘格式随树而变
+
+这个树里没有 VHD_IMAGES，现代名是 VHDX。收集 glob 要跟着改（*.vhdx）。不猜符号名——grep 定义地确认。
+
+### 10.22 CI 磁盘清理
+
+GitHub runner 预装大量开发工具（安卓 SDK/CodeQL/dotnet），大构建前清理是标准手法。配合 df -i 防 inode 耗尽。构建结束加诊断步骤（always）。
