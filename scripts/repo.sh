@@ -1,16 +1,19 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # 组装并签名 apk 软件源（本地试签和 CI 发布共用这份）
 # 用法: APK_SIGN_KEY=私钥路径 ./scripts/repo.sh
 # 产物: repo/<版本>/<架构>/packages.adb + *.apk，以及 repo/hih.pem
-set -euo pipefail
-RELEASE=${RELEASE:-25.12.6}
+
+set -e
 KEY=${APK_SIGN_KEY:?请设置环境变量 APK_SIGN_KEY 指向签名私钥}
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
-# apk 工具用 SDK 自带的（编过包就一定有）
-[ -n "$APK" ] || { echo "找不到 apk 工具，请先跑一次 scripts/build.sh"; exit 1; }
+# 多级搜索 apk 工具
+APK=${APK_TOOL:-}
+[ -z "$APK" ] && [ -x "dist/apk-bin" ] && APK="$(pwd)/dist/apk-bin"
+[ -z "$APK" ] && APK=$(find "$HOME/sdk" . -name apk -path '*/host/bin/*' -not -path '*/build_dir/*' 2>/dev/null | head -1)
+[ -z "$APK" ] && APK=$(command -v apk 2>/dev/null)
+[ -n "$APK" ] || { echo "找不到 apk 工具"; exit 1; }
+echo "使用 apk 工具: $APK"
 
-rm -rf "$ROOT/repo"
 for dir in "$ROOT"/dist/*/; do
   ARCH=$(basename "$dir")
   OUT="$ROOT/repo/$RELEASE/$ARCH"; mkdir -p "$OUT"
@@ -23,3 +26,4 @@ done
 cp "$ROOT/hih.pem" "$ROOT/repo/hih.pem"
 echo "==> 软件源组装完毕:"
 find "$ROOT/repo" -type f | sort
+
