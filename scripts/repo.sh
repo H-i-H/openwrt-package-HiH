@@ -8,7 +8,7 @@ KEY=${APK_SIGN_KEY:?请设置环境变量 APK_SIGN_KEY 指向签名私钥}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
 # apk 工具用 SDK 自带的（编过包就一定有）
-APK=${APK_TOOL:-$(find "$HOME/sdk" "$HOME/openwrt-sdk" . ./sdk /tmp -maxdepth 6 -path '*/staging_dir/host/bin/apk' 2>/dev/null | head -1)}
+APK=${APK_TOOL:-$(find "$HOME/sdk" . -path '*/staging_dir/host/bin/apk' -not -path '*/build_dir/*' 2>/dev/null | head -1)}
 # 兜底：如果上面没找到，直接搜 staging_dir
 [ -n "$APK" ] || APK=$(find . -maxdepth 5 -name apk -path '*/staging_dir/host/bin/*' 2>/dev/null | head -1)
 [ -n "$APK" ] || { echo "找不到 apk 工具，请先跑一次 scripts/build.sh"; exit 1; }
