@@ -111,6 +111,8 @@ done
 ARCH=$(find bin/packages -maxdepth 1 -mindepth 1 -type d -printf '%f\n' | head -1)
 DEST="$ROOT/dist/$ARCH"; mkdir -p "$DEST"
 find "bin/packages/$ARCH/HiH" -name '*.apk' -exec cp {} "$DEST/" \;
+# 复制 apk 工具到 dist/（repo.sh 在另一个 job 需要用）
+cp "$(find "$SDKDIR/staging_dir/host/bin" -name apk -type f 2>/dev/null | head -1)" "$DEST/apk-bin" 2>/dev/null && chmod +x "$DEST/apk-bin"
 find bin/targets -name 'kmod-oaf-*.apk' -exec cp {} "$DEST/" \;   # 只收本仓库的内核模块
 echo "==> 产物收集完毕: $DEST"
 ls "$DEST"
