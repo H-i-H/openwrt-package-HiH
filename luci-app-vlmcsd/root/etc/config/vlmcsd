@@ -1,3 +1,0 @@
-config vlmcsd 'main'
-    option port '1688'
-    option log_file '/var/log/vlmcsd.log'

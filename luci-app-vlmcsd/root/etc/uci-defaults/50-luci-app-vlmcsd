@@ -1,7 +1,0 @@
-#!/bin/sh
-[ -f /etc/config/vlmcsd ] || {
-    cat > /etc/config/vlmcsd << 'XEOF'
-config vlmcsd 'main'
-XEOF
-}
-exit 0

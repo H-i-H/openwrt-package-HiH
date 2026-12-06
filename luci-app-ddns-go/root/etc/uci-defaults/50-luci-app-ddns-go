@@ -1,7 +1,0 @@
-#!/bin/sh
-[ -f /etc/config/ddns-go ] || {
-    cat > /etc/config/ddns-go << 'XEOF'
-config ddns_go 'main'
-XEOF
-}
-exit 0

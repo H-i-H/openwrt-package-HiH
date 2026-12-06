@@ -1,7 +1,0 @@
-#!/bin/sh
-[ -f /etc/config/rustdesk-server ] || {
-    cat > /etc/config/rustdesk-server << 'XEOF'
-config rustdesk 'main'
-XEOF
-}
-exit 0
