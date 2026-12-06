@@ -181,6 +181,9 @@ jobs:
           fi
           printf '%s\n' "$OPENWRT_APK_PRIVATE_KEY" > /tmp/hih-priv.pem
           APK_SIGN_KEY=/tmp/hih-priv.pem bash scripts/repo.sh
+          # 公钥用仓库里的 hih.pem（repo.sh 不会自己生成）
+          mkdir -p repo
+          cp hih.pem repo/hih.pem
 
       - if: hashFiles('repo/hih.pem') != ''
         uses: actions/upload-artifact@v4
