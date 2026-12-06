@@ -8,8 +8,11 @@ KEY=${APK_SIGN_KEY:?请设置环境变量 APK_SIGN_KEY 指向签名私钥}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
 # apk 工具用 SDK 自带的（编过包就一定有）
-# 多级搜索 apk 工具（build.sh 会复制 apk-bin 到 dist/）
+# 多级搜索 apk 工具
 APK=${APK_TOOL:-}
+[ -z "$APK" ] && [ -x "dist/apk-bin" ] && APK="$(pwd)/dist/apk-bin"
+[ -z "$APK" ] && APK=$(find "$HOME/sdk" . -name apk -path '*/host/bin/*' -not -path '*/build_dir/*' 2>/dev/null | head -1)
+[ -z "$APK" ] && APK=$(command -v apk 2>/dev/null)
 [ -z "$APK" ] && [ -x "dist/apk-bin" ] && APK="dist/apk-bin"
 [ -z "$APK" ] && APK=$(find dist "$HOME/sdk" . -name 'apk' -o -name 'apk-bin' -path '*bin*' -type f 2>/dev/null | head -1)
 [ -z "$APK" ] && APK=$(command -v apk 2>/dev/null)
