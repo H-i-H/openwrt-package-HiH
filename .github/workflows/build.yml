@@ -152,6 +152,22 @@ jobs:
             echo "$NEW" > /tmp/last-published-fp
           fi
 
+      - name: 确保 apk 工具可用
+        run: |
+          if ! [ -x dist/apk-bin ] && ! command -v apk >/dev/null 2>&1; then
+            echo "apk 不在 dist/ 和 PATH，从 SDK 提取..."
+            APK=$(find ~/sdk . -name apk -path '*/host/bin/*' -not -path '*/build_dir/*' 2>/dev/null | head -1)
+            if [ -z "$APK" ]; then
+              echo "SDK 里也没有，下载 apk-tools..."
+              wget -q -O /tmp/apk.static https://gitlab.alpinelinux.org/alpine/apk-tools/-/jobs/artifacts/master/raw/apk.static?job=build
+              chmod +x /tmp/apk.static
+              cp /tmp/apk.static dist/apk-bin
+            else
+              cp "$APK" dist/apk-bin && chmod +x dist/apk-bin
+            fi
+          fi
+          ls -la dist/apk-bin 2>/dev/null || command -v apk || echo "WARNING: 仍无 apk"
+
       - name: 签名并组装软件源（本架构）
         if: steps.diff.outputs.skip != 'true'
         env:
