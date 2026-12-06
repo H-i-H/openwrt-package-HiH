@@ -10,13 +10,19 @@ xray-core
 oaf
 vmlinux-btf
 luci-app-oaf
+ddns-go
+luci-app-ddns-go
+vlmcsd
+luci-app-vlmcsd
+cups
+luci-app-cups
+rustdesk-server
+luci-app-rustdesk-hih
+tcp-bbr
+shadow-tls
+luci-app-shadow-tls
 
 # ==== 未验收，暂不晋级（测完取消注释即自动进入 CI）====
 honk
 luci-app-honk
 hih-repo
-ddns-go
-vlmcsd
-cups
-rustdesk-server
-tcp-bbr
