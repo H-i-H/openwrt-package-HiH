@@ -111,8 +111,17 @@ done
 ARCH=$(find bin/packages -maxdepth 1 -mindepth 1 -type d -printf '%f\n' | head -1)
 DEST="$ROOT/dist/$ARCH"; mkdir -p "$DEST"
 find "bin/packages/$ARCH/HiH" -name '*.apk' -exec cp {} "$DEST/" \;
-# 复制 apk 工具到 dist/（repo.sh 在另一个 job 需要用）
-cp "$(find "$SDKDIR/staging_dir/host/bin" -name apk -type f 2>/dev/null | head -1)" "$DEST/apk-bin" 2>/dev/null && chmod +x "$DEST/apk-bin"
+# 复制 SDK 的 apk 工具链到 dist/（保持 ../lib 相对路径）
+HOST="$SDKDIR/staging_dir/host"
+if [ -x "$HOST/bin/apk" ]; then
+    mkdir -p "$DEST/apk-tool/bin" "$DEST/apk-tool/lib"
+    cp "$HOST/bin/apk" "$HOST/bin/.apk.bin" "$DEST/apk-tool/bin/"
+    cp -a "$HOST/lib/"*.so* "$DEST/apk-tool/lib/" 2>/dev/null
+    cp -a "$HOST/lib/ld-linux"* "$DEST/apk-tool/lib/" 2>/dev/null
+    printf '#!/bin/sh\nexec "$(dirname "$0")/apk-tool/bin/apk" "$@"\n' > "$DEST/apk-bin"
+    chmod +x "$DEST/apk-bin"
+    "$DEST/apk-bin" --version 2>&1 | head -1
+fi
 find bin/targets -name 'kmod-oaf-*.apk' -exec cp {} "$DEST/" \;   # 只收本仓库的内核模块
 echo "==> 产物收集完毕: $DEST"
 ls "$DEST"

@@ -24,7 +24,14 @@ if [ -z "$APK" ] || [ ! -x "$APK" ]; then
     echo "  PATH: $(command -v apk 2>/dev/null || echo 无)"
     exit 1
 fi
-echo "使用 apk 工具: $APK"
+# 验证 apk 真的能跑（空文件返回 0 是假阳性！）
+"$APK" --version >/dev/null 2>&1
+rc=$?
+echo "使用 apk 工具: $APK (test rc=$rc)"
+if [ "$rc" -ne 0 ]; then
+    echo "ERROR: apk 无法运行（rc=$rc）"
+    exit 1
+fi
 
 # 从 dist/ 收集 .apk 文件并组装签名
 VERSION="${RELEASE:-0.0.0}"
