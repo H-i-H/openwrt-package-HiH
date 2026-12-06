@@ -41,6 +41,11 @@ sync_feed() {
   rm -rf "$tmp"
 }
 
+# ---- 自研包（无上游 Makefile，不需要同步）----
+# luci-app-ddns-go / luci-app-rustdesk-hih / luci-app-vlmcsd / luci-app-shadow-tls / luci-app-cups
+# ddns-go / vlmcsd / cups / rustdesk-server / tcp-bbr（Makefile 自研，源码编译时从 PKG_SOURCE_URL 自动下载）
+# 注：shadow-tls 的 Makefile 来自上面的 openwrt-passwall-packages，已被 sync_feed 覆盖
+
 # ---- 单包仓库 ----
 sync_pkg luci-theme-7dollar https://github.com/itsmaiGe/luci-theme-7dollar
 sync_pkg luci-app-socat     https://github.com/chenmozhijin/luci-app-socat
