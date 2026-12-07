@@ -21,10 +21,18 @@ check_body() {
             capture("^\\s*[-*] \\[(?<mark>[ x])\\] " + $text + "(?:\\s*/[^\\n]*)?\\s*$"; "i") | .mark | ascii_downcase];
         def checked($text): boxes($text) | any(. == "x");
         def kept($text): boxes($text) | length > 0 and all(. == "x");
+        def field($heading): [capture("(?:^|\\n)### " + $heading + "(?: /[^\\n]*)?\\n(?<v>[\\s\\S]*?)(?:\\n### |\\z)"; "i") | .v][0]
+            // "" | gsub("(?:^|\\n)```[^\\n]*"; "") | trim;
+        def placeholder: ascii_downcase | test("^(?:_no response_|none|n/?a|no|无|無|没有|沒有|-)?[.。]?$");
         gsub("<!--[\\s\\S]*?-->"; "") |
+        # A bug report must carry a log; the field is read before code fences are dropped.
+        (test("(?:^|\\n)### Relevant logs"; "i")) as $bug | field("Relevant logs") as $logs |
         gsub("(?:^|\\n)```[^\\n]*\\n[\\s\\S]*?\\n```[^\\n]*"; "") | . as $body |
-        # Issues opened from other forms or blank issues carry no human-responsible field.
-        if $kind == "issue" and (test("(?:^|\\n)### Human responsible"; "i") | not) then [] else
+        # Both issue forms carry a human-responsible field; an issue without one bypassed the forms.
+        if $kind == "issue" and (test("(?:^|\\n)### Human responsible"; "i") | not) then
+            [{en: "Open the issue from one of the issue forms; blank issues are not accepted.",
+              zh: "请使用 issue 模板提交，不接受空白 issue。"}]
+        else
         # Pull requests carry no name field; the first required box makes the author answer for the change.
         ([capture("(?:^|\\n)### Human responsible(?: /[^\\n]*)?\\n(?<human>[\\s\\S]*?)(?:\\n#{1,6} |\\z)"; "i") | .human][0]
             // "" | trim | ascii_downcase) as $human |
@@ -40,7 +48,10 @@ check_body() {
             {test: ($kind == "pr" and (checked($ai_yes) == checked($ai_no))),
                 en: "Check exactly one of the two AI boxes.", zh: "请在两个 AI 选项中勾选一项，且只能勾选一项。"},
             {test: ($kind == "issue" and (kept($search) | not)),
-                en: "Keep and check the existing-issue search box.", zh: "请保留并勾选“我已搜索过现有 issue”。"}
+                en: "Keep and check the existing-issue search box.", zh: "请保留并勾选“我已搜索过现有 issue”。"},
+            {test: ($kind == "issue" and $bug and (($logs | placeholder) or ($logs | length < 40))),
+                en: "Paste the honk log from startup to the failure, with `log_level: debug`; \"none\" is not accepted. Get it with `sudo journalctl -u honk-core -b` under systemd, `logread -e honk` on OpenWrt, or the Logs page in doona.",
+                zh: "请贴出 `log_level: debug` 下 honk 从启动到出问题的日志，不能填“无”。可以用 systemd 的 `sudo journalctl -u honk-core -b`、OpenWrt 的 `logread -e honk`，或 doona 的“日志”页获取。"}
         ] | map(select(.test) | {en, zh}) end'
 }
 
@@ -58,6 +69,10 @@ if jq -e '.user.type == "Bot" or (["OWNER", "MEMBER", "COLLABORATOR"] | index($A
     exit
 fi
 kind=$(jq -r 'if .pull_request then "pr" else "issue" end' <<< "$item")
+# Issues opened before the forms required a responsible human (#396) keep their original body.
+if [[ $kind == issue && $(jq -r .created_at <<< "$item") < 2026-10-30 ]]; then
+    exit
+fi
 failures=$(jq -r '.body // ""' <<< "$item" | check_body "$kind")
 label=template-violation
 marker='<!-- template-violation -->'
