@@ -109,10 +109,11 @@ impl NativeState {
         started: Instant,
     ) -> anyhow::Result<Self> {
         let config = control.config_handle();
-        let (settings, clash_secret, data_dir) = {
+        let (settings, geodata_file, clash_secret, data_dir) = {
             let config = config.read().await;
             (
                 config.experimental.native_api.clone(),
+                config.assets.geodata.clone(),
                 config.experimental.clash_api.secret.clone(),
                 std::path::PathBuf::from(&config.global.data_dir),
             )
@@ -155,17 +156,20 @@ impl NativeState {
         } else {
             None
         };
-        let geodata = control.state_db().and_then(|db| {
-            geodata::Sources::open(db, &settings)
-                .inspect_err(|error| {
+        let geodata = match control.state_db() {
+            Some(db) => match geodata::Sources::open(db, &settings, &geodata_file) {
+                Ok(sources) => Some(Arc::new(sources)),
+                Err(error @ geodata::SourcesError::ScheduleUnavailable) => return Err(error.into()),
+                Err(geodata::SourcesError::Storage(error)) => {
                     tracing::warn!(
                         %error,
                         "geodata settings cannot be stored; geodata sources are not configurable"
                     );
-                })
-                .ok()
-                .map(Arc::new)
-        });
+                    None
+                }
+            },
+            None => None,
+        };
         observation.telemetry.discover().await;
         let phase = control.observe_phase();
         observation.configuration.attach_phase(phase.clone());
@@ -523,6 +527,7 @@ fn connection(state: &NativeState, entry: &ConnectionEntry, full: bool) -> Conne
         pname: entry.process.clone(),
         state: "active",
         src: full.then(|| entry.source.clone()),
+        src_mac: entry.src_mac.map(crate::routing::format_mac),
         dst: full.then(|| entry.destination.clone()),
         domain: full.then(|| entry.domain.clone()),
         outbound: entry.routed_outbound.clone(),
@@ -554,17 +559,9 @@ fn connection(state: &NativeState, entry: &ConnectionEntry, full: bool) -> Conne
 }
 
 fn connections(state: &NativeState, uri: &Uri, id: &RequestId) -> Result<Response, ApiError> {
-    let query = parse_query(uri, &["type", "src", "limit", "detail"], id)?;
+    let query = parse_query(uri, &["type", "src", "mac", "limit", "detail"], id)?;
     let full = full_detail(&query, id)?;
-    let kind = query.get("type").map(String::as_str).unwrap_or("all");
-    if !matches!(kind, "all" | "tcp" | "udp") {
-        return Err(invalid_query(id));
-    }
-    let source = query
-        .get("src")
-        .map(|value| value.parse::<IpAddr>().map(|ip| ip.to_canonical()))
-        .transpose()
-        .map_err(|_| invalid_query(id))?;
+    let filter = connections::parse_filter(&query, id)?;
     let limit = pages::limit(&query, id)?;
     let mut total_tcp = 0;
     let mut total_udp = 0;
@@ -575,16 +572,7 @@ fn connections(state: &NativeState, uri: &Uri, id: &RequestId) -> Result<Respons
             "udp" => false,
             _ => return,
         };
-        if (kind != "all" && kind != entry.network)
-            || source.is_some_and(|ip| {
-                entry
-                    .source
-                    .parse::<SocketAddr>()
-                    .ok()
-                    .map(|addr| addr.ip().to_canonical())
-                    != Some(ip)
-            })
-        {
+        if !filter.matches(entry) {
             return;
         }
         if tcp {
@@ -639,6 +627,29 @@ mod tests {
     use super::server::sample_traffic;
     use super::*;
     use std::time::Duration;
+
+    pub(crate) fn run_local_schedule_test(name: &str) -> bool {
+        let (_, name) = name
+            .split_once("::")
+            .expect("test module path includes its crate");
+        const CHILD: &str = "HONK_LOCAL_SCHEDULE_TEST";
+        if std::env::var(CHILD).as_deref() == Ok(name) {
+            return false;
+        }
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", name, "--nocapture"])
+            .env(CHILD, name)
+            .env("TZ", "EST5EDT,M3.2.0/2,M11.1.0/2")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success() && String::from_utf8_lossy(&output.stdout).contains("1 passed"),
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        true
+    }
 
     pub(super) async fn state() -> Arc<NativeState> {
         let mut config = Config::default();

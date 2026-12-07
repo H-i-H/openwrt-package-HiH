@@ -1,9 +1,9 @@
-sync 2026-11-22 22:52:26
-luci-theme-7dollar https://github.com/itsmaiGe/luci-theme-7dollar f9c783f91f5b55828de74bf57b29c39a49156639
+sync 2026-12-07 12:46:20
+luci-theme-7dollar https://github.com/itsmaiGe/luci-theme-7dollar a6f3414b5fb639b03653b6f2871c360ede6a5dfa
 luci-app-socat https://github.com/chenmozhijin/luci-app-socat 1d54dc8b1f5dd9f73668b0f102a870a86144a88d
 feed https://github.com/sbwml/luci-app-quickfile ef2ca5d16ad1156539930d8763c3069f6ac4eb12
-feed https://github.com/destan19/OpenAppFilter 0814b87f57181ef238b9a21604c999e98de73cf2
-feed https://github.com/Openwrt-Passwall/openwrt-passwall 89ecdea8a44593c8055811c637b0c1a94d88453f
-feed https://github.com/Openwrt-Passwall/openwrt-passwall-packages 65ae3f5ec70c9613ae3ec41ee6e9baecb1828ff9
-feed https://github.com/daeuniverse/openwrt-packages e104a4930c5fc4f625f3355257626495685424f5
-honk/src https://github.com/daeuniverse/honk 7cd8b13cd2b71081bd9c554b80a6a0e9a0dbdc04
+feed https://github.com/destan19/OpenAppFilter 282ea051b10a4c0ffc67037d631793b655c50b9d
+feed https://github.com/Openwrt-Passwall/openwrt-passwall 74103b6b1f790a7afa64f8bf4bcd0a4030e4df0e
+feed https://github.com/Openwrt-Passwall/openwrt-passwall-packages 009e8168cbbe1262f6cb65a385a28c9b1d82ae66
+feed https://github.com/daeuniverse/openwrt-packages 2feceaca37f9f54754a95a574a86220f508854ac
+honk/src https://github.com/daeuniverse/honk 2c8bd11954513a9afc125f243bf40228abc98e12
