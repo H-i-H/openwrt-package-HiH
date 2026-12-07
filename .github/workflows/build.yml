@@ -100,10 +100,21 @@ jobs:
           STABLE=$(grep -oP '^channel\s*=\s*"\K[^"]+' honk/src/rust-toolchain.toml 2>/dev/null || echo 1.100.0)
           NIGHTLY=$(grep -oP '^channel\s*=\s*"\K[^"]+' honk/src/crates/honk-ebpf/rust-toolchain.toml 2>/dev/null || echo nightly)
           echo "STABLE=$STABLE NIGHTLY=$NIGHTLY"
+          # 装工具链（加重试——rustup 下载偶发网络抖动）
+          retry_install() {
+            local toolchain=$1
+            for i in 1 2 3; do
+              rustup toolchain install "$toolchain" --profile minimal                 --component rust-src --component llvm-tools --component rustfmt --component clippy && return 0
+              echo "安装 $toolchain 失败，重试 $i/3..."
+              sleep 5
+              rm -rf ~/.rustup/downloads/*.partial 2>/dev/null || true
+            done
+            echo "ERROR: $toolchain 安装失败"; exit 1
+          }
           # 装 stable（honk 用）
-          rustup toolchain install "$STABLE" --profile minimal --component rust-src --component llvm-tools --component rustfmt --component clippy
+          retry_install "$STABLE"
           # 装 nightly（eBPF 用）
-          rustup toolchain install "$NIGHTLY" --profile minimal --component rust-src --component llvm-tools --component rustfmt --component clippy
+          retry_install "$NIGHTLY"
           # 装 musl 目标（rustdesk-server 用）
           rustup target add x86_64-unknown-linux-musl --toolchain "$STABLE"
           rustup target add x86_64-unknown-linux-musl --toolchain "$NIGHTLY"
