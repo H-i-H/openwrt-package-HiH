@@ -107,20 +107,22 @@ jobs:
           # 装 nightly（eBPF 用）
           retry_install "$NIGHTLY"
           # 验证 rust-src 文件真实存在（不只看组件状态——rustup 会谎报 installed）
+          # 注意：rust-src 源码在 library/ 子目录下，不在 src/rust/ 根目录
           for T in "$STABLE" "$NIGHTLY"; do
-            SRC_DIR="$(rustc +$T --print sysroot 2>/dev/null)/lib/rustlib/src/rust"
+            SYSROOT="$(rustc +$T --print sysroot 2>/dev/null)"
+            SRC_LIB="$SYSROOT/lib/rustlib/src/rust/library"
             for i in 1 2 3 4 5; do
-              if [ -f "$SRC_DIR/Cargo.toml" ]; then
-                echo "$T rust-src OK ($SRC_DIR)"
+              if [ -d "$SRC_LIB" ] && ls "$SRC_LIB"/std >/dev/null 2>&1; then
+                echo "$T rust-src OK ($SRC_LIB)"
                 break
               fi
               echo "$T rust-src 文件不完整，重装 $i/5..."
               rm -rf ~/.rustup/downloads/*.partial 2>/dev/null || true
-              rm -rf "$SRC_DIR" 2>/dev/null || true
+              rm -rf "$SYSROOT/lib/rustlib/src" 2>/dev/null || true
               RUSTUP_IO_THREADS=1 rustup component add rust-src --toolchain "$T" 2>&1 | tail -3
               sleep 3
             done
-            [ -f "$SRC_DIR/Cargo.toml" ] || { echo "ERROR: $T rust-src 文件缺失"; exit 1; }
+            [ -d "$SRC_LIB/std" ] || { echo "ERROR: $T rust-src 文件缺失 ($SRC_LIB/std)"; exit 1; }
           done
           # 装 musl 目标（rustdesk-server 用）
           rustup target add x86_64-unknown-linux-musl --toolchain "$STABLE"
