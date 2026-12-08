@@ -3991,10 +3991,11 @@ paths:
             default: all
         - name: src
           in: query
-          description: Exact source IP literal, without a port; applied with type before limit. Totals and truncated describe only matching visible entries.
+          description: Exact source IP literal, without a port; applied with type and mac before limit. Totals and truncated describe only matching visible entries.
           schema:
             $ref: '#/components/schemas/IpAddress'
           example: 192.168.1.100
+        - $ref: '#/components/parameters/Mac'
         - $ref: '#/components/parameters/Limit1000'
         - $ref: '#/components/parameters/Detail'
       responses:
@@ -4022,6 +4023,7 @@ paths:
                         pname: curl
                         state: active
                         src: 192.168.1.100:12345
+                        src_mac: aa:bb:cc:dd:ee:ff
                         dst: 1.2.3.4:443
                         domain: example.com
                         outbound: proxy
@@ -4046,6 +4048,7 @@ paths:
                         pname: null
                         state: unknown
                         src: 192.168.1.100:5353
+                        src_mac: null
                         dst: 8.8.8.8:53
                         domain: null
                         outbound: direct
@@ -4088,9 +4091,10 @@ paths:
         resources.connections.can_close; unavailable closing returns 404
         capability_not_supported.
 
-        Combine type and exact source-IP src filters with AND. Missing type and
-        type=all do not restrict the set. Without type=tcp, type=udp, or src,
-        require all=true or return 400 invalid_request before closing anything.
+        Combine type, exact source-IP src and source-MAC mac filters with AND.
+        Missing type and type=all do not restrict the set. Without type=tcp,
+        type=udp, src or mac, require all=true or return 400 invalid_request
+        before closing anything.
         all=true does not override supplied filters. Reject limit and detail,
         which apply only to listing.
 
@@ -4123,9 +4127,10 @@ paths:
       parameters:
         - $ref: '#/components/parameters/0'
         - $ref: '#/components/parameters/1'
+        - $ref: '#/components/parameters/Mac'
         - name: all
           in: query
-          description: Explicitly permit an unfiltered close; does not override type or src.
+          description: Explicitly permit an unfiltered close; does not override type, src or mac.
           schema:
             type: boolean
             default: false
@@ -4166,7 +4171,7 @@ paths:
                   value:
                     error:
                       code: invalid_request
-                      message: Supply type=tcp, type=udp, or src, or explicitly pass all=true.
+                      message: Supply type=tcp, type=udp, src or mac, or explicitly pass all=true.
                       details: null
                     request_id: request-close-1
                   x-headers:
@@ -5400,6 +5405,7 @@ paths:
                       auto_update:
                         enabled: true
                         interval_hours: 24
+                        cron: '0 3 * * *'
                       download:
                         route: routing
                         group_id: null
@@ -5432,6 +5438,7 @@ paths:
                       auto_update:
                         enabled: true
                         interval_hours: 48
+                        cron: null
                       download:
                         route: group
                         group_id: group-proxy
@@ -5488,10 +5495,11 @@ paths:
         are each overridden on their own; null removes every override and every
         value taken from the configuration file, so the built-in sources and
         defaults apply until the engine next takes file values. When it takes file
-        values, a URL list or download route the configuration file names replaces
-        the override for that field. Geodata URLs are fetched under the
-        outbound-request policy in api-config. More URLs than resources.geodata.max_urls or an interval outside
-        resources.geodata.interval_hours returns 400. A patch never downloads; POST
+        values, a URL list, download route, schedule or checksum switch the
+        configuration file names replaces the override for that field. Geodata URLs are fetched under the
+        outbound-request policy in api-config. More URLs than resources.geodata.max_urls, an interval outside
+        resources.geodata.interval_hours, interval_hours together with cron, or a
+        cron expression the engine refuses returns 400. A patch never downloads; POST
         /geodata/update does. A download with route group whose group_id is not a
         current group returns 409 state_conflict and changes nothing.
       x-permission: control
@@ -5535,6 +5543,12 @@ paths:
                     auto_update:
                       enabled: true
                       interval_hours: 48
+              geodata_auto_update_cron:
+                summary: Update at 04:30 local time on weekdays
+                value:
+                  geodata:
+                    auto_update:
+                      cron: '30 4 * * 1-5'
               geodata_download:
                 summary: Download geodata through a group
                 value:
@@ -5605,6 +5619,7 @@ paths:
                       auto_update:
                         enabled: true
                         interval_hours: 24
+                        cron: '0 3 * * *'
                       download:
                         route: routing
                         group_id: null
@@ -6700,10 +6715,18 @@ components:
     '1':
       name: src
       in: query
-      description: Exact source IP literal, without a port; applied with type before limit. Totals and truncated describe only matching visible entries.
+      description: Exact source IP literal, without a port; applied with type and mac.
       schema:
         $ref: '#/components/schemas/IpAddress'
       example: 192.168.1.100
+    Mac:
+      name: mac
+      in: query
+      description: Source MAC address in colon, hyphen, dot or bare hex form (case-insensitive); applied with type and src (before limit on GET). Connections with a null src_mac never match.
+      schema:
+        type: string
+        minLength: 1
+      example: aa:bb:cc:dd:ee:ff
     Detail:
       name: detail
       in: query
@@ -8324,7 +8347,7 @@ components:
                     - min
                     - max
                     - default
-                  description: Bounds and default of geodata auto_update.interval_hours. Required when configurable_sources is true. min <= default <= max is required; JSON Schema cannot express this ordering, so validators check it separately.
+                  description: Bounds of geodata auto_update.interval_hours, and the nominal value it reads under a cron schedule. Required when configurable_sources is true. min <= default <= max is required; JSON Schema cannot express this ordering, so validators check it separately.
                   properties:
                     min:
                       type: integer
@@ -9785,8 +9808,7 @@ components:
           type: string
           minLength: 1
           maxLength: 64
-          pattern: ^[A-Za-z0-9_.-]+$
-          description: The subscription tag as written in the configuration; unique among providers.
+          description: The subscription tag as written in the configuration; unique among providers. Any text without control characters that the configuration can quote; a name outside `[A-Za-z0-9_.-]` is written quoted.
         kind:
           type: string
           const: subscription
@@ -9900,7 +9922,7 @@ components:
           description: When an update last replaced a loaded file. Null before the first.
         next_check_at:
           $ref: '#/components/schemas/NullableTimestamp'
-          description: When the next automatic update is due, including its random delay and any failure backoff. Null while automatic updates are off.
+          description: When the next automatic update is due, including its random delay and any failure backoff. Null while automatic updates are off, or if a later local time-zone change leaves the enabled schedule without a future occurrence and no failure retry is pending; the engine warns when that schedule becomes unavailable.
         last_error:
           description: Why the last attempt failed after every URL was tried, with an engine-defined code. Null after a successful or unchanged attempt, and before the first.
           oneOf:
@@ -9984,6 +10006,8 @@ components:
       required:
         - enabled
         - interval_hours
+        - cron
+      description: When the engine takes file values, a schedule the configuration file names replaces a stored one, and a schedule an earlier file set returns to the default when the file names none; a patched schedule is kept.
       properties:
         enabled:
           type: boolean
@@ -9992,7 +10016,13 @@ components:
         interval_hours:
           type: integer
           minimum: 1
-          description: Hours between automatic updates, within resources.geodata.interval_hours, whose default applies when nothing is set. The engine may add a random delay; next_check_at reports the result.
+          description: Hours between automatic updates, within resources.geodata.interval_hours, when cron is null. Under a cron schedule it reads resources.geodata.interval_hours.default and has no effect. The engine may add a random delay; next_check_at reports the result.
+        cron:
+          type:
+            - string
+            - 'null'
+          default: '0 3 * * *'
+          description: Five-field cron expression (minute hour day-of-month month day-of-week) evaluated in the engine's local time zone, or null when interval_hours applies. Daily at 03:00 when nothing is set. The engine adds a random delay of up to an hour.
     GeoDataDownloadRoute:
       type: string
       enum:
@@ -10063,7 +10093,7 @@ components:
           description: The route every geodata request takes. routing when nothing is stored, as for every download the engine makes itself. When the engine takes file values (resources.geodata.lifecycle.file_values), a route the configuration file names replaces a stored one, and a route an earlier file set returns to routing when the file names none; a patched route is kept. It does not affect source. A group that has no usable member when an update runs, for example just after startup before its health checks finish, fails that URL like a connection error; the engine tries the next URL and reports last_error, and never falls back to direct.
         verify_checksum:
           type: boolean
-          description: Whether an update verifies each file by the resources.geodata.checksum method and rejects a file that does not match. true when nothing is set, and an engine that omits the field behaves as true. false sends no checksum request and accepts the file unverified, with verified false, for a mirror that answers the checksum URL with an error page or a status other than 404.
+          description: Whether an update verifies each file by the resources.geodata.checksum method and rejects a file that does not match. true when nothing is set, and an engine that omits the field behaves as true. false sends no checksum request and accepts the file unverified, with verified false, for a mirror that answers the checksum URL with an error page or a status other than 404. When the engine takes file values, a value the configuration file names replaces a stored one, and a value an earlier file set returns to true when the file names none; a patched value is kept.
     GeoDataSourcesPatch:
       type: object
       additionalProperties: false
@@ -10103,7 +10133,15 @@ components:
                 interval_hours:
                   type: integer
                   minimum: 1
-                  description: Within resources.geodata.interval_hours; a value outside it returns 400.
+                  description: Within resources.geodata.interval_hours; a value outside it returns 400. Switches to the interval schedule.
+                cron:
+                  type: string
+                  minLength: 1
+                  description: Switches to the cron schedule. Numbers, lists, ranges and steps only, firing at most four times a day; an expression that breaks these rules or never fires returns 400.
+              not:
+                required:
+                  - interval_hours
+                  - cron
     GroupPolicy:
       type: object
       required:
@@ -10995,6 +11033,7 @@ components:
         - flow_id
         - pname
         - state
+        - src_mac
         - outbound
         - chain
         - chain_source
@@ -11026,6 +11065,11 @@ components:
         src:
           type: string
           minLength: 1
+        src_mac:
+          type:
+            - string
+            - 'null'
+          description: Client source MAC in lower-case colon form, or null when none was captured; the router's own interface address for traffic the router sends.
         dst:
           type: string
           minLength: 1
@@ -11114,7 +11158,7 @@ components:
           $ref: '#/components/schemas/Visibility'
         truncated:
           type: boolean
-          description: Whether limit omitted visible entries matching type and src.
+          description: Whether limit omitted visible entries matching type, src and mac.
         tcp:
           type: array
           items:
@@ -11125,10 +11169,10 @@ components:
             $ref: '#/components/schemas/Connection'
         total_tcp:
           $ref: '#/components/schemas/SafeUInt'
-          description: Visible live TCP entries matching type and src before limit; zero when type excludes TCP.
+          description: Visible live TCP entries matching type, src and mac before limit; zero when type excludes TCP.
         total_udp:
           $ref: '#/components/schemas/SafeUInt'
-          description: Visible live UDP entries matching type and src before limit; zero when type excludes UDP.
+          description: Visible live UDP entries matching type, src and mac before limit; zero when type excludes UDP.
     BulkCloseResult:
       type: object
       required:

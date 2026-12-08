@@ -1,5 +1,7 @@
 use super::*;
-use crate::connection_tracker::{CloseOutcome, ConnectionEntry, ConnectionTracker};
+use crate::connection_tracker::{
+    CloseOutcome, ConnectionEntry, ConnectionFilter, ConnectionTracker,
+};
 use crate::control::retirement_worker::{RetirementPort, spawn_retirement_worker};
 use crate::ebpf::{EbpfBackend, mock::MockEbpfBackend};
 use honk_ebpf_common::{
@@ -15,6 +17,7 @@ pub(in crate::control::udp_endpoint) fn tracked_entry(
     ConnectionEntry {
         id: id.to_owned(),
         source: client.to_string(),
+        src_mac: None,
         destination: dst.to_string(),
         proxy: "direct".into(),
         #[cfg(feature = "native-api")]
@@ -63,7 +66,7 @@ async fn udp_close_waits_for_driver_and_exact_backend_ack() {
             let source = client.local_addr().unwrap();
             let socket = Arc::new(UdpSocket::bind("127.0.0.1:0").await.unwrap());
             socket.connect(destination).await.unwrap();
-            let local_transport = socket.local_addr().unwrap();
+            let socket_handle = Arc::downgrade(&socket);
             let endpoint = Arc::new(UdpEndpoint::new(
                 transport(socket, destination),
                 destination,
@@ -160,13 +163,19 @@ async fn udp_close_waits_for_driver_and_exact_backend_ack() {
             let pending = tracker.start_close(selected);
             let mut duplicate = Box::pin(tracker.close_id(&id));
             assert!(futures::poll!(&mut duplicate).is_pending());
-            let mut bulk = Box::pin(tracker.close_matching(Some("udp"), None, 1000));
+            let udp = ConnectionFilter {
+                network: Some("udp"),
+                ..Default::default()
+            };
+            let mut bulk = Box::pin(tracker.close_matching(&udp, 1000));
             assert!(futures::poll!(&mut bulk).is_pending());
             while weak.upgrade().is_some() {
                 tokio::task::yield_now().await;
             }
-            let socket_released = UdpSocket::bind(local_transport).await.unwrap();
-            drop(socket_released);
+            assert!(
+                socket_handle.upgrade().is_none(),
+                "endpoint released its UDP socket"
+            );
             let mut pending = Box::pin(pending.wait());
             assert!(futures::poll!(&mut pending).is_pending());
             assert!(locked.conn_state_lookup(&key).unwrap().is_some());
@@ -260,30 +269,16 @@ async fn udp_close_without_exact_pool_owner_completes_all_claims() {
                     groups: Vec::new(),
                 },
             );
-            let stale = tracker
-                .snapshot_close(None, None, 1000)
-                .unwrap()
-                .pop()
-                .unwrap();
-            let first = tracker.start_close(
-                tracker
-                    .snapshot_close(None, None, 1000)
-                    .unwrap()
-                    .pop()
-                    .unwrap(),
-            );
+            let all = ConnectionFilter::default();
+            let stale = tracker.snapshot_close(&all, 1000).unwrap().pop().unwrap();
+            let first =
+                tracker.start_close(tracker.snapshot_close(&all, 1000).unwrap().pop().unwrap());
             assert_eq!(first.wait().await, CloseOutcome::Failed);
             assert_eq!(
                 tracker.close_id("missing-owner").await,
                 CloseOutcome::Failed
             );
-            assert!(
-                tracker
-                    .close_matching(None, None, 1000)
-                    .await
-                    .unwrap()
-                    .failed
-            );
+            assert!(tracker.close_matching(&all, 1000).await.unwrap().failed);
             signal.finish(true);
             assert_eq!(
                 tracker.close_id("missing-owner").await,
@@ -326,7 +321,7 @@ async fn udp_exact_ack_completes_claim_before_tombstone_disappears() {
         let destination = upstream.local_addr().unwrap();
         let socket = Arc::new(UdpSocket::bind("127.0.0.1:0").await.unwrap());
         socket.connect(destination).await.unwrap();
-        let local_transport = socket.local_addr().unwrap();
+        let socket_handle = Arc::downgrade(&socket);
         let endpoint = Arc::new(UdpEndpoint::new(
             transport(socket, destination),
             destination,
@@ -358,7 +353,7 @@ async fn udp_exact_ack_completes_claim_before_tombstone_disappears() {
         )
         .unwrap();
         let selected = tracker
-            .snapshot_close(None, None, 1000)
+            .snapshot_close(&ConnectionFilter::default(), 1000)
             .unwrap()
             .pop()
             .unwrap();
@@ -386,7 +381,10 @@ async fn udp_exact_ack_completes_claim_before_tombstone_disappears() {
         drop(endpoint);
         let removal = removed.recv().await.unwrap();
         assert!(pool.wait_removal_io(&removal).await);
-        drop(UdpSocket::bind(local_transport).await.unwrap());
+        assert!(
+            socket_handle.upgrade().is_none(),
+            "endpoint released its UDP socket"
+        );
         let mut outcomes = [crate::ebpf::RetireOutcome::NotRun];
         backend
             .retire_batch(
