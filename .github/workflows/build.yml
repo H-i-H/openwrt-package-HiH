@@ -66,17 +66,8 @@ jobs:
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
           source "$HOME/.cargo/env"
-          STABLE=$(grep -oP '^channel\s*=\s*"\K[^"]+' honk/src/rust-toolchain.toml 2>/dev/null || echo stable)
-          NIGHTLY=$(grep -oP '^channel\s*=\s*"\K[^"]+' honk/src/crates/honk-ebpf/rust-toolchain.toml 2>/dev/null || echo nightly)
-          rustup toolchain install "$STABLE" --profile minimal
-          rustup toolchain install "$NIGHTLY" --profile minimal --component rust-src --component llvm-tools
           curl -fsSL --retry 3 -o /tmp/bpf.tar.zst "https://github.com/aya-rs/bpf-linker/releases/download/v0.13.0/bpf-linker-x86_64-unknown-linux-musl.tar.zst"
           zstd -dc /tmp/bpf.tar.zst | tar -xf - -C "$HOME/.cargo/bin"
-          rustup toolchain install "$NIGHTLY" --profile minimal --component rust-src --component llvm-tools
-          rustup component add rustfmt clippy rust-src llvm-tools --toolchain "$STABLE"
-          rustup component add rustfmt clippy rust-src llvm-tools --toolchain "$NIGHTLY"
-          rustup component list --toolchain "$NIGHTLY" | grep 'rust-src.*(installed)'
-          echo "[OK] 所有 Rust 组件预装完成"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: 计算包指纹
@@ -115,18 +106,21 @@ jobs:
           retry_install "$STABLE"
           # 装 nightly（eBPF 用）
           retry_install "$NIGHTLY"
-          # 验证 rust-src 确实装上了（rustup 下载偶发竞态 → 静默缺失）
+          # 验证 rust-src 文件真实存在（不只看组件状态——rustup 会谎报 installed）
           for T in "$STABLE" "$NIGHTLY"; do
-            for i in 1 2 3; do
-              if rustup component list --toolchain "$T" 2>/dev/null | grep -q 'rust-src.*(installed)'; then
-                echo "$T rust-src OK"; break
+            SRC_DIR="$(rustc +$T --print sysroot 2>/dev/null)/lib/rustlib/src/rust"
+            for i in 1 2 3 4 5; do
+              if [ -f "$SRC_DIR/Cargo.toml" ]; then
+                echo "$T rust-src OK ($SRC_DIR)"
+                break
               fi
-              echo "$T rust-src 缺失，补装 $i/3..."
+              echo "$T rust-src 文件不完整，重装 $i/5..."
               rm -rf ~/.rustup/downloads/*.partial 2>/dev/null || true
-              RUSTUP_IO_THREADS=1 rustup component add rust-src --toolchain "$T" && break
-              sleep 5
+              rm -rf "$SRC_DIR" 2>/dev/null || true
+              RUSTUP_IO_THREADS=1 rustup component add rust-src --toolchain "$T" 2>&1 | tail -3
+              sleep 3
             done
-            rustup component list --toolchain "$T" | grep 'rust-src.*(installed)' || { echo "ERROR: $T rust-src 安装失败"; exit 1; }
+            [ -f "$SRC_DIR/Cargo.toml" ] || { echo "ERROR: $T rust-src 文件缺失"; exit 1; }
           done
           # 装 musl 目标（rustdesk-server 用）
           rustup target add x86_64-unknown-linux-musl --toolchain "$STABLE"
@@ -141,6 +135,9 @@ jobs:
 
       - name: 编译收录包
         if: steps.prodcache.outputs.cache-hit != 'true'
+        env:
+          RUSTUP_IO_THREADS: '1'
+          CARGO_NET_RETRY: '3'
         run: bash scripts/build.sh "${{ matrix.id }}"
 
       - name: 保存产物缓存（供下次复用）
