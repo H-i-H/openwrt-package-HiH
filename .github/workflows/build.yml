@@ -115,6 +115,19 @@ jobs:
           retry_install "$STABLE"
           # 装 nightly（eBPF 用）
           retry_install "$NIGHTLY"
+          # 验证 rust-src 确实装上了（rustup 下载偶发竞态 → 静默缺失）
+          for T in "$STABLE" "$NIGHTLY"; do
+            for i in 1 2 3; do
+              if rustup component list --toolchain "$T" 2>/dev/null | grep -q 'rust-src.*(installed)'; then
+                echo "$T rust-src OK"; break
+              fi
+              echo "$T rust-src 缺失，补装 $i/3..."
+              rm -rf ~/.rustup/downloads/*.partial 2>/dev/null || true
+              RUSTUP_IO_THREADS=1 rustup component add rust-src --toolchain "$T" && break
+              sleep 5
+            done
+            rustup component list --toolchain "$T" | grep 'rust-src.*(installed)' || { echo "ERROR: $T rust-src 安装失败"; exit 1; }
+          done
           # 装 musl 目标（rustdesk-server 用）
           rustup target add x86_64-unknown-linux-musl --toolchain "$STABLE"
           rustup target add x86_64-unknown-linux-musl --toolchain "$NIGHTLY"
