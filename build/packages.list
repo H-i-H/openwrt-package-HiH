@@ -1,28 +1,28 @@
 # ==== 已通过本地测试、允许进入 CI 自动编译发布的包 ====
+# ==== 未验收，暂不晋级（测完取消注释即自动进入 CI）====
 # 晋级流程：本地编译 + 真机验收通过 → 在此加一行 → push
 # 注意：不要写行尾注释（只支持整行注释）
-luci-theme-7dollar
-luci-app-socat
-quickfile
-luci-app-quickfile
-luci-app-passwall
-xray-core
-oaf
-vmlinux-btf
-luci-app-oaf
+cups-full
 ddns-go
-luci-app-ddns-go
-vlmcsd
-luci-app-vlmcsd
-cups-bsd
-luci-app-cups-bsd
-rustdesk-server
-luci-app-rustdesk-hih
-tcp-bbr
-shadow-tls
-luci-app-shadow-tls
-
-# ==== 未验收，暂不晋级（测完取消注释即自动进入 CI）====
-honk
-luci-app-honk
 hih-repo
+honk
+luci-app-cups
+luci-app-ddns-go
+luci-app-honk
+luci-app-oaf
+luci-app-passwall
+luci-app-quickfile
+luci-app-rustdesk-hih
+luci-app-shadow-tls
+luci-app-socat
+luci-app-tcp-bbr
+luci-app-vlmcsd
+luci-theme-7dollar
+oaf
+quickfile
+rustdesk-server
+shadow-tls
+tcp-bbr
+vlmcsd
+vmlinux-btf
+xray-core
