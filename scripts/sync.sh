@@ -36,6 +36,8 @@ sync_feed() {
   while IFS= read -r mk; do
     d=$(dirname "$mk")
     case "$d" in *"/.git"*) continue ;; esac
+    # 只认真正的 OpenWrt 包 Makefile（有 include rules.mk 或 luci.mk）
+    grep -q 'include $(TOPDIR)/rules.mk\|include $(TOPDIR)/feeds/luci/luci.mk' "$mk" 2>/dev/null || continue
     real_pkg=$(grep -oP 'PKG_NAME\s*:=\s*\K\S+' "$mk" 2>/dev/null | head -1) || true
     [ -z "$real_pkg" ] && real_pkg=$(basename "$d")
     echo "  -> $real_pkg (from ${d#$tmp/r/})"
