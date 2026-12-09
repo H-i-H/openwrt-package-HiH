@@ -1,0 +1,22 @@
+{
+    "luci-app-tcp-bbr": {
+        "description": "TCP 拥塞控制配置",
+        "read": {
+            "file": {
+                "/proc/sys/net/ipv4/tcp_congestion_control": ["read"],
+                "/etc/sysctl.conf": ["read"]
+            },
+            "ubus": {
+                "service": ["list"]
+            }
+        },
+        "write": {
+            "file": {
+                "/etc/sysctl.conf": ["write"]
+            },
+            "ubus": {
+                "service": ["start", "stop", "restart"]
+            }
+        }
+    }
+}

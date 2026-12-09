@@ -9,7 +9,7 @@ include $(TOPDIR)/rules.mk
 PKG_LICENSE:=MIT
 
 LUCI_TITLE:=LuCI support for CUPS
-LUCI_DEPENDS:=+cups
+LUCI_DEPENDS:=+cups-bsd
 LUCI_PKGARCH:=all
 
 include $(TOPDIR)/feeds/luci/luci.mk

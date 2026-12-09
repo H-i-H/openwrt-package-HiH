@@ -14,8 +14,8 @@ ddns-go
 luci-app-ddns-go
 vlmcsd
 luci-app-vlmcsd
-cups
-luci-app-cups
+cups-bsd
+luci-app-cups-bsd
 rustdesk-server
 luci-app-rustdesk-hih
 tcp-bbr

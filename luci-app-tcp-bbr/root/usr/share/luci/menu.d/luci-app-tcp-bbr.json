@@ -1,0 +1,13 @@
+{
+    "admin/network/tcp_bbr": {
+        "title": "TCP 加速 (BBR)",
+        "order": 60,
+        "action": {
+            "type": "view",
+            "path": "tcp_bbr"
+        },
+        "depends": {
+            "acl": ["luci-app-tcp-bbr"]
+        }
+    }
+}

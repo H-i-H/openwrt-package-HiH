@@ -55,6 +55,7 @@ sync_feed https://github.com/sbwml/luci-app-quickfile
 sync_feed https://github.com/destan19/OpenAppFilter
 sync_feed https://github.com/Openwrt-Passwall/openwrt-passwall
 sync_feed https://github.com/Openwrt-Passwall/openwrt-passwall-packages
+sync_feed https://github.com/jackadam1981/OpenWrt_OpenPrinting_cups
 sync_feed https://github.com/daeuniverse/openwrt-packages
 
 # ---- honk 特例：打包规则要求源码放在 honk/src ----

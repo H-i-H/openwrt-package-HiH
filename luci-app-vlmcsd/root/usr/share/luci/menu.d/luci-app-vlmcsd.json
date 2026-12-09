@@ -7,8 +7,7 @@
             "path": "vlmcsd"
         },
         "depends": {
-            "acl": ["luci-app-vlmcsd"],
-            "uci": { "vlmcsd": true }
+            "acl": ["luci-app-vlmcsd"]
         }
     }
 }

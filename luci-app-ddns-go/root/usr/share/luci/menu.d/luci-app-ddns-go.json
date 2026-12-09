@@ -1,5 +1,5 @@
 {
-    "admin/services/ddns-go": {
+    "admin/services/ddns_go": {
         "title": "DDNS-GO 动态域名",
         "order": 55,
         "action": {
@@ -7,8 +7,7 @@
             "path": "ddns_go"
         },
         "depends": {
-            "acl": ["luci-app-ddns-go"],
-            "uci": { "ddns-go": true }
+            "acl": ["luci-app-ddns-go"]
         }
     }
 }

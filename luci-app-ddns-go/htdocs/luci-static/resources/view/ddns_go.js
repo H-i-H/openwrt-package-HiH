@@ -1,30 +1,35 @@
 'use strict';
 'require view';
-'require uci';
 'require rpc';
 'require ui';
-'require form';
 
-var callService = rpc.declare({
+var callServiceList = rpc.declare({
     object: 'service',
-    method: 'start',
+    method: 'list',
     params: ['name'],
-    expect: { result: true }
+    expect: { '': {} }
 });
+
+function serviceAction(name, action) {
+    return rpc.declare({
+        object: 'service',
+        method: action,
+        params: ['name'],
+        expect: { result: true }
+    })(name);
+}
 
 return view.extend({
     load: function() {
-        return uci.load('ddns-go');
+        return callServiceList('ddns-go').catch(function() { return {}; });
     },
 
-    render: function() {
+    render: function(data) {
         var self = this;
-        var m, s, o;
         var container = E('div', { 'class': 'cbi-page' });
-
         container.appendChild(E('h2', { 'class': 'cbi-title' }, 'DDNS-GO 动态域名'));
-        container.appendChild(E('p', { 'class': 'cbi-descr' }, '自动更新动态域名解析'));
-        container.appendChild(E('div', { 'style': 'margin-bottom: 12px' },
+        container.appendChild(E('p', { 'class': 'cbi-descr' }, '服务管理'));
+        container.appendChild(E('div', { 'style': 'margin-bottom: 16px' },
             E('a', {
                 'class': 'btn cbi-button cbi-button-action',
                 'href': 'http://' + window.location.hostname + ':9876',
@@ -32,48 +37,33 @@ return view.extend({
             }, '打开 Web 管理界面 (:9876)')
         ));
 
-        var ctrlDiv = E('div', { 'style': 'margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap' });
-        [['start', '启动', 'action'], ['stop', '停止', 'negative'], ['restart', '重启', 'apply']].forEach(function(item) {
-            var action = item[0], label = item[1], cls = item[2];
+        var running = false;
+        try {
+            if (data && data['ddns-go'] && data['ddns-go'].instances) {
+                running = Object.keys(data['ddns-go'].instances).length > 0;
+            }
+        } catch(e) {}
+
+        container.appendChild(E('div', {
+            'style': 'margin-bottom: 16px; padding: 12px 16px; border-radius: 6px; font-size: 14px; background: ' +
+                (running ? '#f6ffed' : '#fff2e8') + '; border: 1px solid ' + (running ? '#b7eb8f' : '#ffbb96')
+        }, E('span', { 'style': 'font-weight: bold; color: ' + (running ? '#52c41a' : '#fa541c') },
+            running ? '\u25cf 运行中' : '\u25cb 已停止')));
+
+        var ctrlDiv = E('div', { 'style': 'display: flex; gap: 8px; flex-wrap: wrap' });
+        [['start', '\u542f\u52a8', 'action'], ['stop', '\u505c\u6b62', 'negative'], ['restart', '\u91cd\u542f', 'apply']].forEach(function(item) {
             ctrlDiv.appendChild(E('button', {
-                'class': 'btn cbi-button cbi-button-' + cls,
+                'class': 'btn cbi-button cbi-button-' + item[2],
                 'click': ui.createHandlerFn(self, function() {
-                    return callService(action).then(function() {
-                        ui.addNotification(null, E('p', {}, '已' + label + ' DDNS-GO 动态域名'), 'info');
-                    }).catch(function(e) {
-                        ui.addNotification(null, E('p', {}, '操作失败: ' + e), 'warning');
+                    return serviceAction('ddns-go', item[0]).then(function() {
+                        ui.addNotification(null, E('p', {}, item[1] + ' \u6210\u529f'), 'info');
+                        setTimeout(function() { window.location.reload(); }, 1000);
                     });
                 })
-            }, label));
+            }, item[1]));
         });
         container.appendChild(ctrlDiv);
-
-        m = new form.Map('ddns-go', '基本设置', '修改后点击"保存 & 应用"生效');
-        s = m.section(form.NamedSection, 'main', 'ddns_go');
-        s.anonymous = false;
-        s.addremove = false;
-        o = s.option(form.Value, 'listen_port', 'Web 端口');
-        o.datatype = 'port';
-        o = s.option(form.Value, 'ipv6', '启用 IPv6');
-        o.widget = 'select';
-        o.value('0', '关闭');
-        o.value('1', '开启');
-        o = s.option(form.Value, 'log_level', '日志级别');
-        o.widget = 'select';
-        o.value('debug', 'debug');
-        o.value('info', 'info');
-        o.value('warn', 'warn');
-        o.value('error', 'error');
-
-        container.appendChild(m.render());
         return container;
     },
-
-    handleSaveApply: function(ev, mode) {
-        return this.handleSave(ev).then(function() {
-            return callService('restart');
-        }).then(function() {
-            window.location.reload();
-        });
-    },
+    handleSaveApply: null, handleSave: null, handleReset: null
 });
