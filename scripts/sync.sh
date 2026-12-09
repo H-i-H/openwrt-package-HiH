@@ -26,17 +26,23 @@ sync_pkg() {
   rm -rf "$tmp"
 }
 
-# 同步多包仓库（把所有含 Makefile 的子文件夹摊平复制过来）
+# 同步多包仓库（递归找所有含 Makefile 的目录，摊平复制过来）
 sync_feed() {
   local url=$1
   local tmp; tmp=$(mktemp -d)
   echo "==> [feed] $url"
   git clone --depth 1 "$url" "$tmp/r"
-  for d in "$tmp/r"/*/; do
-    [ -f "$d/Makefile" ] || continue
-    local pkg; pkg=$(basename "$d")
-    rm -rf "$pkg"; cp -r "$d" "$pkg"
-  done
+  # 递归找所有含 Makefile 的目录（支持嵌套结构如 packages/print/cups/）
+  while IFS= read -r mk; do
+    d=$(dirname "$mk")
+    case "$d" in *"/.git"*) continue ;; esac
+    real_pkg=$(grep -oP 'PKG_NAME\s*:=\s*\K\S+' "$mk" 2>/dev/null | head -1) || true
+    [ -z "$real_pkg" ] && real_pkg=$(basename "$d")
+    echo "  -> $real_pkg (from ${d#$tmp/r/})"
+    rm -rf "$real_pkg"
+    mkdir -p "$real_pkg"
+    cp -r "$d"/. "$real_pkg"/
+  done < <(find "$tmp/r" -mindepth 1 -name Makefile 2>/dev/null)
   echo "feed $url $(git -C "$tmp/r" rev-parse HEAD)" >> $LOCK
   rm -rf "$tmp"
 }

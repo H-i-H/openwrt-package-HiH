@@ -3,9 +3,9 @@
 # package Makefile, so every input arrives as an environment variable:
 #
 #   HONK_SRC            build directory holding the checked out sources
-#   HONK_VERSION        package version (0.1.0_beta6)
+#   HONK_VERSION        package version (0.1.0_beta7)
 #   HONK_GIT_TAG        upstream release tag the sources come from
-#                       (v0.1.0-beta.6); honk's build script embeds this
+#                       (v0.1.0-beta.7); honk's build script embeds this
 #   HONK_ARCH_PACKAGES  arch_packages of the target, e.g. aarch64_cortex-a76
 #   OPENWRT_CC          OpenWrt cross gcc (TARGET_CROSS + gcc)
 #   OPENWRT_CXX         OpenWrt cross g++
@@ -38,8 +38,6 @@ esac
 
 # OpenWrt's build system exports flags for autotools style packages; the Rust
 # crates and CMake derive their own flags from the compiler wrappers below
-# 用 rustup 工具链（SDK 自带的 lang/rust 版本太旧，跑不动 aya）
-[ -x "$HOME/.cargo/bin/cargo" ] && export PATH="$HOME/.cargo/bin:$PATH"
 unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
 
 echo "honk: building ${version} from tag ${tag} for ${HONK_ARCH_PACKAGES} (${target})"
