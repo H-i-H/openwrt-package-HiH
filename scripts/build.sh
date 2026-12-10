@@ -11,6 +11,14 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 # 没点名包就读晋级清单
 if (($#)); then PKGS=("$@"); else
   mapfile -t PKGS < <(sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//' "$ROOT/build/packages.list" | grep -v '^$')
+  # 包名 → 目录名映射（cups-full 是 cups/Makefile 的子包）
+  declare -A PKG_DIR=(
+    [cups-full]="cups"
+    [cups-mini]="cups"
+    [cups-bsd]="cups"
+    [cups-client]="cups"
+    [vmlinux-btf-builtin]="vmlinux-btf-builtin"
+  )
 fi
 
 SDKDIR="$HOME/sdk/${TARGET//\//-}-sdk"    # x86/64 → ~/sdk/x86-64-sdk
@@ -100,10 +108,11 @@ for p in "${PKGS[@]}"; do
     HONK_ENV="RUSTC=$HOME/.cargo/bin/rustc CARGO=$HOME/.cargo/bin/cargo"
   esac
   if [ -n "$BLOB" ]; then
-    make "package/$p/compile" V=s -j"$(nproc)" \
+    pdir="${PKG_DIR[$p]:-$p}"
+    make "package/$pdir/compile" V=s -j"$(nproc)" \
       VMLINUX_BTF_SRC="$BLOB" VMLINUX_BTF_VERSION="$BTF_VER" $HONK_ENV
   else
-    make "package/$p/compile" V=s -j"$(nproc)" $HONK_ENV
+    make "package/$pdir/compile" V=s -j"$(nproc)" $HONK_ENV
   fi
 done
 
