@@ -4,11 +4,11 @@ EXEC = oafd
 all: $(EXEC)
 
 $(EXEC): $(OBJS)
-$(CC) -o $@ $(OBJS) $(LIBS)
+	$(CC) -o $@ $(OBJS) $(LIBS)
 
 %.o: %.c
-@echo "CC $<"
-$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ $<
+	@echo "CC $<"
+	$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ $<
 
 clean:
-rm -f $(EXEC) $(OBJS)
+	rm -f $(EXEC) $(OBJS)
