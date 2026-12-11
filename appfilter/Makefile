@@ -30,9 +30,6 @@ define Build/Compile
 endef	
 
 
-define Build/Compile/Default
-
-endef
 
 define Package/appfilter/description
 	OAF service 
