@@ -1,10 +1,10 @@
-sync 2026-12-09 22:26:14
+sync 2026-12-12 09:43:58
 luci-theme-7dollar https://github.com/itsmaiGe/luci-theme-7dollar a6f3414b5fb639b03653b6f2871c360ede6a5dfa
 luci-app-socat https://github.com/chenmozhijin/luci-app-socat 1d54dc8b1f5dd9f73668b0f102a870a86144a88d
 feed https://github.com/sbwml/luci-app-quickfile ef2ca5d16ad1156539930d8763c3069f6ac4eb12
 feed https://github.com/destan19/OpenAppFilter 282ea051b10a4c0ffc67037d631793b655c50b9d
-feed https://github.com/Openwrt-Passwall/openwrt-passwall 1eb5502b6b90012d23b585f17afce13ea76a25d2
-feed https://github.com/Openwrt-Passwall/openwrt-passwall-packages 009e8168cbbe1262f6cb65a385a28c9b1d82ae66
+feed https://github.com/Openwrt-Passwall/openwrt-passwall 4c8de81e885adbf8c081549a7569fe7081a42c43
+feed https://github.com/Openwrt-Passwall/openwrt-passwall-packages 21737c8705fee0f8deaf95acc024fce5038b68cd
 feed https://github.com/jackadam1981/OpenWrt_OpenPrinting_cups 0a2bb6ffe2e32dca3a992562b90b2548a407db1f
 feed https://github.com/daeuniverse/openwrt-packages 2feceaca37f9f54754a95a574a86220f508854ac
 honk/src https://github.com/daeuniverse/honk 75ce11267ea3fb36bc39439faf73e09da01d33c2
