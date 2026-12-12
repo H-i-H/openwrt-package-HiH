@@ -23,6 +23,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SYNC_PAT }}
         run: |
+          # upstreams.lock 是版本记录，随包一起提交；单独变化不算实质更新
           CHANGED=$(git status --porcelain | grep -v 'upstreams.lock' || true)
           if [ -z "$CHANGED" ]; then
             echo "上游无实质更新"
@@ -37,6 +38,6 @@ jobs:
           git push -u origin "$BRANCH"
           gh pr create \
             --title "同步上游 $(date +%F)" \
-            --body "自动同步上游包。CI 全绿后点击合并，合并后自动出签名安装包。" \
+            --body "自动同步上游包，upstreams.lock 已刷新为最新版本记录。CI 全绿后自动合并。" \
             --base main --head "$BRANCH" || true
           gh pr merge "$BRANCH" --auto --squash || true

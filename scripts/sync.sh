@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 LOCK=upstreams.lock
-echo "sync $(date '+%F %T')" > $LOCK
+echo "sync $(date '+%F %T')" > $LOCK   # 每次同步清空重建，记录本次快照
 
 # 同步单个软件包仓库（自动识别"仓库根就是包"或"包在子文件夹"两种情况）
 sync_pkg() {
@@ -34,10 +34,11 @@ sync_feed() {
   git clone --depth 1 "$url" "$tmp/r"
   # 递归找所有含 Makefile 的目录（支持嵌套结构如 packages/print/cups/）
   while IFS= read -r mk; do
-    d=$(dirname "$mk")
+    local d; d=$(dirname "$mk")
     case "$d" in *"/.git"*) continue ;; esac
     # 只认真正的 OpenWrt 包 Makefile（有 include rules.mk 或 luci.mk）
     grep -q 'include $(TOPDIR)/rules.mk\|include $(TOPDIR)/feeds/luci/luci.mk' "$mk" 2>/dev/null || continue
+    local real_pkg
     real_pkg=$(grep -oP 'PKG_NAME\s*:=\s*\K\S+' "$mk" 2>/dev/null | head -1) || true
     [ -z "$real_pkg" ] && real_pkg=$(basename "$d")
     echo "  -> $real_pkg (from ${d#$tmp/r/})"
@@ -52,7 +53,7 @@ sync_feed() {
 # ---- 自研包（无上游 Makefile，不需要同步）----
 # luci-app-ddns-go / luci-app-rustdesk-hih / luci-app-vlmcsd / luci-app-shadow-tls / luci-app-cups
 # ddns-go / vlmcsd / cups / rustdesk-server / tcp-bbr（Makefile 自研，源码编译时从 PKG_SOURCE_URL 自动下载）
-# 注：shadow-tls 的 Makefile 来自上面的 openwrt-passwall-packages，已被 sync_feed 覆盖
+# 注：shadow-tls 的 Makefile 来自 openwrt-passwall-packages，已被 sync_feed 覆盖
 
 # ---- 单包仓库 ----
 sync_pkg luci-theme-7dollar https://github.com/itsmaiGe/luci-theme-7dollar
@@ -77,4 +78,6 @@ echo "honk/src https://github.com/daeuniverse/honk $(git -C "$tmp/r" rev-parse H
 rm -rf "$tmp"
 
 echo
-echo "同步完成！上游版本记录在 $LOCK"
+echo "同步完成！"
+echo "本次记录 $(grep -c ' ' "$LOCK") 个上游条目 → $LOCK"
+cat "$LOCK"
