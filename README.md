@@ -1,13 +1,17 @@
-# 📦 openwrt-package-Hi 📦 openwrt-package-HiH
+<div align="center">
+
+# 📦 openwrt-package-HiH
 
 [![CI](https://github.com/H-i-H/openwrt-package-HiH/actions/workflows/build.yml/badge.svg)](https://github.com/H-i-H/openwrt-package-HiH/actions)
 ![Platform](https://img.shields.io/badge/platform-x86__64%20%7C%20R4S%20%7C%20Pi4-blue)
 ![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12.x-brightgreen)
 ![License](https://img.shields.io/badge/license-GPL--3.0-orange)
 
-**自用 OpenWrt 软件包源 —— 签名 APK 仓库 + 编译 Feed 双模**
+**自用 OpenWrt 25.12 软件包源 —— 签名 APK 仓库 + 编译 Feed 双模**
 
-一个仓库，两种用法：**设备直装**（签名源，`apk add` 即装）与 **编译集成**（`src-git` 一行接入固件）。
+一个仓库，两种用法：**设备直装**（签名源，`apk add` 即装）与 **编译集成**（`src-git` 一行接入固件）
+
+</div>
 
 ---
 
@@ -298,7 +302,7 @@ APK_SIGN_KEY=<私钥> bash scripts/repo.sh    # 签名并组装软件源（repo/
 
 ---
 
-## 💖 致谢
+## ⭐ 致谢
 
 itsmaiGe · chenmozhijin · sbwml · destan19 · jackadam1981 · jeessy2 · Openwrt-Passwall · XTLS · RustDesk · daeuniverse · QiuSimons 及 OpenWrt 官方项目。
 
