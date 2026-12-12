@@ -40,6 +40,7 @@ define Build/Compile
 endef
 
 define Build/InstallDev
+	@:
 endef
 
 define Package/appfilter/install
